@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart To Do</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --text: #1a1a18;
+    --text2: #6b6b66;
+    --text3: #a8a8a2;
+    --accent: #1a1a18;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #181816;
+      --surface: #232320;
+      --surface2: #2c2c28;
+      --border: rgba(255,255,255,0.09);
+      --border2: rgba(255,255,255,0.16);
+      --text: #f0efe9;
+      --text2: #9a9a94;
+      --text3: #5a5a56;
+      --accent: #f0efe9;
+    }
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .app { max-width: 680px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  h1 { font-size: 22px; font-weight: 500; letter-spacing: -0.4px; }
+  .subtitle { font-size: 13px; color: var(--text2); margin-top: 4px; }
+  .tabs { display: flex; gap: 2px; margin: 1.5rem 0 1.25rem; background: var(--surface2); border-radius: var(--radius-sm); padding: 4px; }
+  .tab { flex: 1; padding: 7px 8px; font-size: 13px; font-family: 'DM Sans', sans-serif; font-weight: 400; color: var(--text2); background: transparent; border: none; border-radius: 6px; cursor: pointer; transition: all 0.15s; text-align: center; }
+  .tab.active { background: var(--surface); color: var(--text); font-weight: 500; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .add-form { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 1.25rem; }
+  .form-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .form-row:last-child { margin-bottom: 0; }
+  input[type="text"], input[type="date"], select, textarea {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 8px 11px;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface2);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type="text"] { flex: 1; font-size: 14px; }
+  input[type="text"]:focus, input[type="date"]:focus, select:focus, textarea:focus {
+    border-color: var(--border2);
+    background: var(--surface);
+  }
+  .btn-primary { padding: 8px 16px; font-size: 13px; font-weight: 500; font-family: 'DM Sans', sans-serif; background: var(--accent); color: var(--bg); border: none; border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap; transition: opacity 0.15s; }
+  .btn-primary:hover { opacity: 0.82; }
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.25rem; }
+  .stat-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-sm); padding: 12px; text-align: center; }
+  .stat-num { font-size: 24px; font-weight: 500; color: var(--text); font-family: 'DM Mono', monospace; }
+  .stat-num.red { color: #c0392b; }
+  .stat-num.green { color: #1a7a50; }
+  .stat-label { font-size: 11px; color: var(--text2); margin-top: 3px; }
+  .section-title { font-size: 11px; font-weight: 500; color: var(--text3); letter-spacing: 0.8px; text-transform: uppercase; margin: 1.25rem 0 8px; }
+  .task-list { display: flex; flex-direction: column; gap: 5px; }
+  .task-item { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 11px 13px; display: flex; align-items: flex-start; gap: 10px; transition: border-color 0.12s; animation: slideIn 0.18s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+  .task-item:hover { border-color: var(--border2); }
+  .task-item.done { opacity: 0.5; }
+  .check-circle { width: 18px; height: 18px; min-width: 18px; border-radius: 50%; border: 1.5px solid var(--border2); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; margin-top: 2px; transition: all 0.15s; flex-shrink: 0; }
+  .check-circle:hover { border-color: var(--text2); }
+  .check-circle.checked { background: var(--accent); border-color: var(--accent); }
+  .check-icon { width: 10px; height: 10px; }
+  .task-body { flex: 1; min-width: 0; }
+  .task-title { font-size: 14px; color: var(--text); line-height: 1.45; word-break: break-word; }
+  .task-item.done .task-title { text-decoration: line-through; color: var(--text3); }
+  .task-meta { display: flex; align-items: center; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
+  .badge { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+  .badge-high { background: #fde8e8; color: #9b2226; }
+  .badge-mid { background: #fef3cd; color: #7d4e00; }
+  .badge-low { background: #e6f4ea; color: #1a6b34; }
+  .badge-carried { background: #e0f0f8; color: #1060a0; }
+  .date-badge { font-size: 11px; color: var(--text2); }
+  .date-overdue { color: #c0392b; font-weight: 500; }
+  .task-actions { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }
+  .act-btn { padding: 3px 8px; font-size: 11px; font-family: 'DM Sans', sans-serif; color: var(--text2); background: transparent; border: 0.5px solid var(--border); border-radius: 5px; cursor: pointer; transition: all 0.12s; white-space: nowrap; }
+  .act-btn:hover { background: var(--surface2); color: var(--text); border-color: var(--border2); }
+  .act-btn.danger:hover { color: #c0392b; border-color: #f5a5a5; background: #fde8e8; }
+  .order-btn { padding: 3px 6px; font-size: 13px; background: transparent; border: none; cursor: pointer; color: var(--text2); transition: color 0.12s; }
+  .order-btn:hover { color: var(--text); }
+  .empty-state { text-align: center; padding: 3rem 1rem; color: var(--text3); font-size: 14px; }
+  /* Calendar */
+  .cal-wrap { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .cal-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 0.5px solid var(--border); }
+  .cal-title { font-size: 14px; font-weight: 500; }
+  .cal-nav { background: transparent; border: 0.5px solid var(--border); border-radius: 6px; padding: 4px 12px; font-size: 13px; color: var(--text2); cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .cal-nav:hover { background: var(--surface2); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .cal-day-name { text-align: center; font-size: 11px; font-weight: 500; color: var(--text3); padding: 8px 2px; }
+  .cal-cell { min-height: 64px; padding: 5px; border-top: 0.5px solid var(--border); }
+  .cal-num { font-size: 12px; color: var(--text2); margin-bottom: 2px; line-height: 1; }
+  .cal-today .cal-num { background: var(--accent); color: var(--bg); width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 500; }
+  .cal-other { opacity: 0.3; }
+  .cal-dot { font-size: 10px; line-height: 1.5; padding: 1px 4px; border-radius: 3px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-dot-high { background: #fde8e8; color: #9b2226; }
+  .cal-dot-mid { background: #fef3cd; color: #7d4e00; }
+  .cal-dot-low { background: #e6f4ea; color: #1a6b34; }
+  /* Carry */
+  .carry-box { margin-top: 1rem; background: var(--surface2); border: 0.5px dashed var(--border2); border-radius: var(--radius); padding: 1rem 1.25rem; }
+  .carry-box p { font-size: 13px; color: var(--text2); margin-bottom: 10px; }
+  .carry-box select, .carry-box textarea { width: 100%; margin-bottom: 8px; display: block; }
+  .carry-box textarea { resize: none; }
+  .carry-actions { display: flex; gap: 8px; }
+  .btn-secondary { padding: 8px 14px; font-size: 13px; font-family: 'DM Sans', sans-serif; background: transparent; border: 0.5px solid var(--border); border-radius: var(--radius-sm); color: var(--text2); cursor: pointer; }
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div style="margin-bottom: 1.5rem;">
+    <h1>Smart To Do</h1>
+    <p class="subtitle">期限・優先順位・引き継ぎ対応のタスク管理</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('list')">タスク一覧</button>
+    <button class="tab" onclick="switchTab('calendar')">カレンダー</button>
+    <button class="tab" onclick="switchTab('done')">完了済み</button>
+  </div>
+
+  <!-- List View -->
+  <div id="view-list" class="view-panel active">
+    <div class="add-form">
+      <div class="form-row">
+        <input type="text" id="new-task" placeholder="新しいタスクを入力..." />
+      </div>
+      <div class="form-row">
+        <select id="new-prio">
+          <option value="high">🔴 高優先</option>
+          <option value="mid" selected>🟡 中優先</option>
+          <option value="low">🟢 低優先</option>
+        </select>
+        <input type="date" id="new-date" />
+        <button class="btn-primary" onclick="addTask()">追加</button>
+      </div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-num" id="stat-total">0</div><div class="stat-label">未完了</div></div>
+      <div class="stat-card"><div class="stat-num red" id="stat-overdue">0</div><div class="stat-label">期限超過</div></div>
+      <div class="stat-card"><div class="stat-num green" id="stat-done">0</div><div class="stat-label">完了済み</div></div>
+    </div>
+    <div id="task-container"></div>
+  </div>
+
+  <!-- Calendar View -->
+  <div id="view-calendar" class="view-panel">
+    <div class="cal-wrap">
+      <div class="cal-header">
+        <button class="cal-nav" onclick="changeMonth(-1)">＜</button>
+        <span class="cal-title" id="cal-title"></span>
+        <button class="cal-nav" onclick="changeMonth(1)">＞</button>
+      </div>
+      <div class="cal-grid" id="cal-names"></div>
+      <div class="cal-grid" id="cal-body"></div>
+    </div>
+  </div>
+
+  <!-- Done View -->
+  <div id="view-done" class="view-panel">
+    <div id="done-container"></div>
+    <div id="carry-ui" style="display:none;" class="carry-box">
+      <p>完了タスクを新しいTo Doとして引き継ぎます</p>
+      <select id="carry-source"></select>
+      <textarea id="carry-note" rows="2" placeholder="引き継ぎメモ（任意）"></textarea>
+      <div class="carry-actions">
+        <button class="btn-primary" onclick="doCarry()">引き継ぐ</button>
+        <button class="btn-secondary" onclick="document.getElementById('carry-ui').style.display='none'">キャンセル</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'smart-todo-v1';
+const DAYS = ['日','月','火','水','木','金','土'];
+const MONTHS = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+
+let tasks = [];
+let nextId = 1;
+let calYear, calMonth;
+
+function todayStr() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      tasks = data.tasks || [];
+      nextId = data.nextId || (tasks.length ? Math.max(...tasks.map(t => t.id)) + 1 : 1);
+    }
+  } catch(e) { tasks = []; nextId = 1; }
+  const now = new Date();
+  calYear = now.getFullYear();
+  calMonth = now.getMonth();
+  document.getElementById('new-date').value = todayStr();
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ tasks, nextId }));
+}
+
+function addTask() {
+  const title = document.getElementById('new-task').value.trim();
+  if (!title) { document.getElementById('new-task').focus(); return; }
+  tasks.push({
+    id: nextId++,
+    title,
+    priority: document.getElementById('new-prio').value,
+    date: document.getElementById('new-date').value,
+    done: false,
+    carried: false
+  });
+  document.getElementById('new-task').value = '';
+  save(); render();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('new-task').addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+  load(); render();
+});
+
+function toggleDone(id) {
+  const t = tasks.find(t => t.id === id);
+  if (t) { t.done = !t.done; save(); render(); }
+}
+
+function deleteTask(id) {
+  if (!confirm('このタスクを削除しますか？')) return;
+  tasks = tasks.filter(t => t.id !== id);
+  save(); render();
+}
+
+function changePrio(id, dir) {
+  const order = ['high','mid','low'];
+  const t = tasks.find(t => t.id === id);
+  if (!t) return;
+  const idx = Math.max(0, Math.min(2, order.indexOf(t.priority) + dir));
+  t.priority = order[idx];
+  save(); render();
+}
+
+function moveUp(id) {
+  const active = tasks.filter(t => !t.done);
+  const idx = active.findIndex(t => t.id === id);
+  if (idx <= 0) return;
+  const gi = tasks.indexOf(active[idx]);
+  const gp = tasks.indexOf(active[idx-1]);
+  [tasks[gi], tasks[gp]] = [tasks[gp], tasks[gi]];
+  save(); render();
+}
+
+function moveDown(id) {
+  const active = tasks.filter(t => !t.done);
+  const idx = active.findIndex(t => t.id === id);
+  if (idx < 0 || idx >= active.length - 1) return;
+  const gi = tasks.indexOf(active[idx]);
+  const gn = tasks.indexOf(active[idx+1]);
+  [tasks[gi], tasks[gn]] = [tasks[gn], tasks[gi]];
+  save(); render();
+}
+
+function showCarry() {
+  const done = tasks.filter(t => t.done);
+  if (!done.length) return;
+  const sel = document.getElementById('carry-source');
+  sel.innerHTML = done.map(t => `<option value="${t.id}">${esc(t.title)}</option>`).join('');
+  document.getElementById('carry-note').value = '';
+  const ui = document.getElementById('carry-ui');
+  ui.style.display = 'block';
+  ui.scrollIntoView({ behavior: 'smooth' });
+}
+
+function doCarry() {
+  const srcId = parseInt(document.getElementById('carry-source').value);
+  const note = document.getElementById('carry-note').value.trim();
+  const src = tasks.find(t => t.id === srcId);
+  if (!src) return;
+  const newTitle = note ? `[引継] ${src.title} — ${note}` : `[引継] ${src.title}`;
+  tasks.push({ id: nextId++, title: newTitle, priority: src.priority, date: '', done: false, carried: true });
+  document.getElementById('carry-ui').style.display = 'none';
+  save();
+  switchTab('list');
+  render();
+}
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function prioHtml(p) {
+  const map = { high: ['badge-high','高優先'], mid: ['badge-mid','中優先'], low: ['badge-low','低優先'] };
+  const [cls, label] = map[p] || map.mid;
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+function dateHtml(d) {
+  if (!d) return '';
+  const over = d < todayStr();
+  return `<span class="date-badge ${over ? 'date-overdue' : ''}">${over ? '⚠ ' : '📅 '}${d}</span>`;
+}
+
+function taskHtml(t, isDone) {
+  const carriedBadge = t.carried ? '<span class="badge badge-carried">引継</span>' : '';
+  const reorder = !isDone ? `<button class="order-btn" onclick="moveUp(${t.id})" title="上へ">↑</button><button class="order-btn" onclick="moveDown(${t.id})" title="下へ">↓</button>` : '';
+  const prioChange = !isDone ? `<button class="act-btn" onclick="changePrio(${t.id},-1)">↑優先</button><button class="act-btn" onclick="changePrio(${t.id},1)">↓優先</button>` : '';
+  const toggleBtn = `<button class="act-btn" onclick="toggleDone(${t.id})">${isDone ? '戻す' : '完了'}</button>`;
+  return `<div class="task-item ${isDone ? 'done' : ''}">
+    <div class="check-circle ${isDone ? 'checked' : ''}" onclick="toggleDone(${t.id})">
+      ${isDone ? `<svg class="check-icon" viewBox="0 0 10 10" fill="none" stroke="${getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#fff'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg>` : ''}
+    </div>
+    <div class="task-body">
+      <div class="task-title">${esc(t.title)}</div>
+      <div class="task-meta">${prioHtml(t.priority)}${dateHtml(t.date)}${carriedBadge}</div>
+    </div>
+    <div class="task-actions">
+      ${reorder}${prioChange}${toggleBtn}
+      <button class="act-btn danger" onclick="deleteTask(${t.id})">削除</button>
+    </div>
+  </div>`;
+}
+
+function renderList() {
+  const active = tasks.filter(t => !t.done);
+  let html = '';
+  if (!active.length) {
+    html = '<div class="empty-state">タスクがありません。上のフォームから追加しましょう！</div>';
+  } else {
+    ['high','mid','low'].forEach(p => {
+      const grp = active.filter(t => t.priority === p);
+      if (!grp.length) return;
+      const labels = { high: '🔴 高優先', mid: '🟡 中優先', low: '🟢 低優先' };
+      html += `<div class="section-title">${labels[p]}</div><div class="task-list">${grp.map(t => taskHtml(t, false)).join('')}</div>`;
+    });
+  }
+  document.getElementById('task-container').innerHTML = html;
+}
+
+function renderDone() {
+  const done = tasks.filter(t => t.done);
+  let html = '';
+  if (!done.length) {
+    html = '<div class="empty-state">まだ完了したタスクはありません</div>';
+  } else {
+    html = `<div class="task-list">${done.map(t => taskHtml(t, true)).join('')}</div>
+    <div style="margin-top:12px;">
+      <button class="btn-primary" onclick="showCarry()" style="width:100%;padding:10px;">＋ 引き継ぎタスクを作成</button>
+    </div>`;
+  }
+  document.getElementById('done-container').innerHTML = html;
+}
+
+function renderStats() {
+  const t = todayStr();
+  document.getElementById('stat-total').textContent = tasks.filter(x => !x.done).length;
+  document.getElementById('stat-overdue').textContent = tasks.filter(x => !x.done && x.date && x.date < t).length;
+  document.getElementById('stat-done').textContent = tasks.filter(x => x.done).length;
+}
+
+function renderCalendar() {
+  document.getElementById('cal-title').textContent = `${calYear}年 ${MONTHS[calMonth]}`;
+  document.getElementById('cal-names').innerHTML = DAYS.map(d => `<div class="cal-day-name">${d}</div>`).join('');
+  const first = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const prevDays = new Date(calYear, calMonth, 0).getDate();
+  const today = todayStr();
+  let cells = '';
+  for (let i = 0; i < first; i++) {
+    cells += `<div class="cal-cell cal-other"><div class="cal-num">${prevDays - first + i + 1}</div></div>`;
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday = ds === today;
+    const dayTasks = tasks.filter(t => !t.done && t.date === ds);
+    const dots = dayTasks.slice(0,2).map(t => `<div class="cal-dot cal-dot-${t.priority}">${esc(t.title)}</div>`).join('');
+    const more = dayTasks.length > 2 ? `<div style="font-size:10px;color:var(--text3)">+${dayTasks.length-2}件</div>` : '';
+    cells += `<div class="cal-cell ${isToday ? 'cal-today' : ''}"><div class="cal-num">${d}</div>${dots}${more}</div>`;
+  }
+  const total = first + daysInMonth;
+  const rem = (7 - total % 7) % 7;
+  for (let i = 1; i <= rem; i++) {
+    cells += `<div class="cal-cell cal-other"><div class="cal-num">${i}</div></div>`;
+  }
+  document.getElementById('cal-body').innerHTML = cells;
+}
+
+function changeMonth(dir) {
+  calMonth += dir;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  renderCalendar();
+}
+
+function render() {
+  renderStats(); renderList(); renderDone(); renderCalendar();
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((el, i) => {
+    el.classList.toggle('active', ['list','calendar','done'][i] === tab);
+  });
+  ['list','calendar','done'].forEach(id => {
+    document.getElementById(`view-${id}`).classList.toggle('active', id === tab);
+  });
+}
+</script>
+</body>
+</html>
